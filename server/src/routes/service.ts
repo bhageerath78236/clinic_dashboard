@@ -30,7 +30,7 @@ router.post('/newService',async(req:Request,res:Response)=>{
         name,
         cost,
         duration,
-        isActive:isActive==''|| isActive==null ? undefined:isActive
+        isActive:isActive===''|| isActive==null ? undefined:isActive
     })
 
     return res.status(201).json({message:"service created",id:newService._id})

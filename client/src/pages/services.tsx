@@ -132,13 +132,15 @@ export default function Services(){
             {
                 services.length===0 && <p>No services found</p>
             }
+            <div style={{border:'1px solid #ccc'}}>
             {
                 services.length!=0 && services.map((service)=>{
-                    return <div key={service._id} style={{border:'1px solid #ccc',justifyContent:'space-between',display:'flex'}}><div><p>{service.name}</p> <p>${service.cost}</p> <p>{service.duration} mins</p> <p>{service.isActive?'Active':'Not Active'}</p> </div>
+                    return <div key={service._id} style={{justifyContent:'space-between',display:'flex',padding:'24px'}}><div style={{display:'flex',justifyContent:'flex-start',gap:'30px'}}><p>{service.name}</p> <p>${service.cost}</p> <p>{service.duration} mins</p> <p>{service.isActive?'Active':'Not Active'}</p> </div>
                     <div><button onClick={()=>{setMode("update"); setId(service._id); setName(service.name) ; setDuration(String(service.duration)); setCost(String(service.cost)); setError(''); setActive(service.isActive)}} type="button">Edit</button></div>
                     </div>
                 })
             }
+        </div>
         </div>
 
 

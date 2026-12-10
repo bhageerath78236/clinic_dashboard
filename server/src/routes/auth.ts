@@ -43,7 +43,7 @@ router.post('/login',async(req:Request,res:Response)=>{
             const token=Jwt.sign(
                 {userId:existing._id,access:existing.role},
                 process.env.JWT_secret as string,
-                {expiresIn:'1d'}
+                {expiresIn:'30d'}
             )
             return res.status(200).json({name:existing.name,token:token,role:existing.role})
         }

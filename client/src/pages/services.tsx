@@ -4,7 +4,7 @@ import api from "../api";
 
 export default function Services(){
     const navigate=useNavigate()
-    const [services,setServices]=useState<any>([])
+    const [services,setServices]=useState<any[]>([])
     const [name,setName]=useState('')
     const [cost,setCost]=useState('')
     const [duration,setDuration]=useState('')
@@ -129,7 +129,16 @@ export default function Services(){
 
 
             <p>Loaded {services.length} services</p>
-            
+            {
+                services.length===0 && <p>No services found</p>
+            }
+            {
+                services.length!=0 && services.map((service)=>{
+                    return <div key={service._id} style={{border:'1px solid #ccc',justifyContent:'space-between',display:'flex'}}><div><p>{service.name}</p> <p>${service.cost}</p> <p>{service.duration} mins</p> <p>{service.isActive?'Active':'Not Active'}</p> </div>
+                    <div><button onClick={()=>{setMode("update"); setId(service._id); setName(service.name) ; setDuration(String(service.duration)); setCost(String(service.cost)); setError(''); setActive(service.isActive)}} type="button">Edit</button></div>
+                    </div>
+                })
+            }
         </div>
 
 

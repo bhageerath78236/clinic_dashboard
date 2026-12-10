@@ -59,7 +59,7 @@ router.post('/login',async(req:Request,res:Response)=>{
 router.get('/users',verifyToken,requireAdmin,async(req:Request,res:Response)=>{
     try {
         const users=await Employee.find().select('-password').sort({createdAt:-1})
-        return res.status(200).json({users})
+        return res.status(200).json({all_users:users})
     } catch (error) {
         res.status(500).json({message:'service error',error})
     }

@@ -11,6 +11,8 @@ export default function Users() {
   const [error, setError] = useState("");
   const [users, setUsers] = useState<any[]>([]);
   const [mode, setMode] = useState<"" | "create" | "edit">("");
+  const [id, setId] = useState("");
+  const prev_name = localStorage.getItem("name");
 
   const fetchUsers = async () => {
     try {
@@ -25,8 +27,46 @@ export default function Users() {
     fetchUsers();
   }, []);
 
-  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setError("");
+
+    const payload = {
+      name,
+      phone,
+      role,
+      password: password ? password : "",
+    };
+
+    try {
+      if (localStorage.getItem("role") != "admin") {
+        throw new Error("Please contact Admin");
+      }
+      if (mode == "create") {
+        await api.post("/auth/register", payload);
+      } else {
+        await api.patch(`/auth/users/${id}`, payload);
+      }
+
+      if (localStorage.getItem("name") == prev_name) {
+        localStorage.setItem("name", name);
+        localStorage.setItem("role", role);
+      }
+
+      if (localStorage.getItem("role") != "admin") {
+        navigate("/dashboard");
+      }
+
+      setMode("");
+      await fetchUsers();
+    } catch (error: any) {
+      setError(
+        error.response?.data?.message ||
+          error.message ||
+          "failed to save changes",
+      );
+      navigate("/dashboard");
+    }
   };
 
   return (
@@ -93,6 +133,7 @@ export default function Users() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               style={{ borderRadius: "3px", width: "auto" }}
+              required
             />
 
             <select
@@ -105,7 +146,11 @@ export default function Users() {
                   setRole(e.target.value);
               }}
               style={{ height: "20px" }}
+              required
             >
+              <option value="" disabled>
+                Select Role
+              </option>
               <option value="admin">Admin</option>
               <option value="receptionist">Receptionist</option>
             </select>
@@ -115,14 +160,26 @@ export default function Users() {
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               style={{ borderRadius: "3px" }}
+              required
             />
-            <input
-              type="text"
-              placeholder="Password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              style={{ borderRadius: "3px" }}
-            />
+            {mode == "create" ? (
+              <input
+                type="text"
+                placeholder="Password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                style={{ borderRadius: "3px" }}
+                required
+              />
+            ) : (
+              <input
+                type="text"
+                placeholder="Password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                style={{ borderRadius: "3px" }}
+              />
+            )}
             <div>
               <button
                 type="submit"
@@ -148,6 +205,70 @@ export default function Users() {
           </form>
         </div>
       )}
+
+      <div style={{ border: "1px solid #ccc", marginTop: "20px" }}>
+        {users.length == 0 && <h2>No Users</h2>}
+        {users.length != 0 && (
+          <div>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "flex-start",
+                gap: "85px",
+                paddingLeft: "20px",
+                fontWeight: "bold",
+              }}
+            >
+              <p style={{ width: "150px" }}>Name</p>{" "}
+              <p style={{ width: "150px" }}>Role</p>{" "}
+              <p style={{ width: "150px" }}>Phone</p>
+            </div>
+            <div style={{ border: "1px solid #ccc" }}></div>
+
+            {users.map((user) => {
+              return (
+                <div
+                  key={user._id}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    paddingRight: "20px",
+                    paddingLeft: "20px",
+                    alignItems: "center",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "flex-start",
+                      gap: "85px",
+                    }}
+                  >
+                    <p style={{ width: "150px" }}>{user.name}</p>{" "}
+                    <p style={{ width: "150px" }}>{user.role}</p>{" "}
+                    <p style={{ width: "150px" }}>{user.phone}</p>
+                  </div>
+                  <button
+                    type="button"
+                    style={{ backgroundColor: "#f8fafc" }}
+                    onClick={() => {
+                      setMode("edit");
+                      setName(user.name);
+                      setRole(user.role);
+                      setPhone(user.phone);
+                      setError("");
+                      setPassword("");
+                      setId(user._id);
+                    }}
+                  >
+                    Edit
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

@@ -269,7 +269,6 @@ export default function Appointments() {
                         onClick={() => {
                           setMode("edit");
                           setName(appoint.patientName);
-                          //fix service
                           setId(appoint.service._id);
                           setDate(appoint.date);
                           setDiscount(appoint.discount);

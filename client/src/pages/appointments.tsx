@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../api";
 
@@ -17,6 +17,8 @@ export default function Appointments() {
   const [discount, setDiscount] = useState("");
   const [error, setError] = useState("");
   const [appointments, setAppoint] = useState<any[]>([]);
+  const [mode, setMode] = useState<"" | "create" | "edit">("");
+  const [id, setId] = useState("");
 
   const fetchApppointments = async () => {
     try {
@@ -31,9 +33,196 @@ export default function Appointments() {
     fetchApppointments();
   }, []);
 
+  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setError("");
+
+    const payload = {
+      patientName,
+      phone,
+      service: service._id,
+      paid: Number(paid),
+      discount: Number(discount),
+      status,
+      date,
+      time,
+    };
+
+    try {
+      if (mode == "create") {
+        await api.post("/appointment/createAppointment", payload);
+      } else {
+        await api.patch(`/appointment/updateAppointment/${id}`, payload);
+      }
+    } catch (error: any) {
+      setError(error.message || "failed to save changes");
+    }
+    setMode("");
+    await fetchApppointments();
+  };
+
   return (
-    <div>
-      <h1>Appointments</h1>
+    <div style={{ paddingLeft: "24px", paddingRight: "24px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between" }}>
+        <h1>Appointments</h1>
+        <button
+          type="button"
+          style={{
+            height: "20px",
+            marginTop: "30px",
+            backgroundColor: "#f8fafc",
+          }}
+          onClick={() => {
+            navigate("/dashboard");
+          }}
+        >
+          Back to Dashboard{" "}
+        </button>
+      </div>
+      {error && (
+        <div style={{ border: "1px solid #ccc", color: "red" }}>
+          <h3>{error}</h3>
+        </div>
+      )}
+      <div>
+        <button
+          type="button"
+          style={{
+            height: "20px",
+            marginTop: "30px",
+            backgroundColor: "#f8fafc",
+          }}
+          onClick={() => {
+            setName("");
+            setMode("create");
+            setId("");
+            setDate("");
+            setDiscount("");
+            setError("");
+            setPaid("");
+            setPhone("");
+          }}
+        >
+          Create Appointments
+        </button>
+      </div>
+      {mode != "" && (
+        <div
+          style={{
+            gap: "20px",
+            marginTop: "20px",
+            border: "1px solid #ccc",
+            height: "auto",
+            padding: "20px",
+          }}
+        >
+          <form
+            onSubmit={handleSubmit}
+            style={{ display: "flex", flexDirection: "column", gap: "20px" }}
+          >
+            <h3>
+              {mode == "create" ? "Create Appointment" : "Edit Appointment"}
+            </h3>
+            <input
+              type="text"
+              placeholder="Name"
+              value={patientName}
+              onChange={(e) => setName(e.target.value)}
+            />
+            <input
+              type="text"
+              placeholder="Phone"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+            />
+            {/*<select
+                name=""
+                id=""
+                value={service}
+                onChange={(e) => setService(e.target.value)}
+              >
+                <option value="" disabled>
+                  Select Service
+                </option>
+              </select>
+              <select>
+                <option value="" disabled>
+                  Select Service name="" id=""
+                </option>
+                {appointments.map((appoint) => {
+                  return (
+                    <option value={appoint.service}>{appoint.service}</option>
+                  );
+                })}
+              </select>
+              <input
+                type="date"
+                placeholder="Date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+              />
+              <input
+                type="time"
+                placeholder="time"
+                value={time}
+                onChange={(e) => setTime(e.target.value)}
+              />*/}
+            <select
+              name=""
+              id=""
+              value={status}
+              onChange={(e) => {
+                e.target.value == "Scheduled" ||
+                  e.target.value == "Completed" ||
+                  e.target.value == "No-Show" ||
+                  (e.target.value == "Cancelled" && setStatus(e.target.value));
+              }}
+              required
+            >
+              <option value="" disabled>
+                Select Status
+              </option>
+              <option value="Scheduled">Scheduled</option>
+              <option value="Completed">Completed</option>
+              <option value="No-Show">No-Show</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+
+            <input
+              type="text"
+              placeholder="Paid Amount"
+              value={paid}
+              onChange={(e) => setPaid(e.target.value)}
+            />
+            <input
+              type="text"
+              placeholder="Discount Amount"
+              value={discount}
+              onChange={(e) => setDiscount(e.target.value)}
+            />
+            <div>
+              <button type="submit">
+                {mode == "create" ? "Create Appointment" : "Edit Appointment"}
+              </button>
+              <button type="button" style={{ marginLeft: "20px" }}>
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+      <div style={{ border: "1px solid #ccc" }}>
+        {appointments.length == 0 && <h3>No Appointments for Today</h3>}
+        {appointments.length != 0 && (
+          <div>
+            <div>
+              <p>Name</p>
+            </div>
+            <div style={{ border: "1px solid #ccc" }}></div>
+            <div></div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

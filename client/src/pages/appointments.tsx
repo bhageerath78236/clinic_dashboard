@@ -4,11 +4,23 @@ import api from "../api";
 
 export default function Appointments() {
   const navigate = useNavigate();
+
+  const fetchToday = () => {
+    const d = new Date();
+    const date = String(d.getDate()).padStart(2, "0");
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const year = d.getFullYear();
+    return `${year}-${month}-${date}`;
+  };
+
+  const nowTime = new Date().toTimeString().split(" ")[0];
+  const today = fetchToday();
+
   const [patientName, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [service, setService] = useState<any>();
-  const [date, setDate] = useState("");
-  const [time, setTime] = useState("");
+  const [service, setService] = useState("");
+  const [date, setDate] = useState(today);
+  const [time, setTime] = useState(nowTime);
   const [status, setStatus] = useState<
     "" | "Scheduled" | "Completed" | "No-Show" | "Cancelled"
   >("");
@@ -19,18 +31,29 @@ export default function Appointments() {
   const [appointments, setAppoint] = useState<any[]>([]);
   const [mode, setMode] = useState<"" | "create" | "edit">("");
   const [id, setId] = useState("");
+  const [all_services, setAllServices] = useState<any[]>([]);
 
   const fetchApppointments = async () => {
     try {
-      const res = await api.get("/appointment/showAppointments");
+      const res = await api.get(`/appointment/showAppointments?date=${date}`);
       setAppoint(res.data.all_appointments || []);
     } catch (err) {
       console.error("failed to fetch appointments", err);
     }
   };
 
+  const fetchServices = async () => {
+    try {
+      const res = await api.get("/services/getAll");
+      setAllServices(res.data.all_services || []);
+    } catch (err) {
+      console.error("failed to fetch services", err);
+    }
+  };
+
   useEffect(() => {
     fetchApppointments();
+    fetchServices();
   }, []);
 
   const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
@@ -40,7 +63,7 @@ export default function Appointments() {
     const payload = {
       patientName,
       phone,
-      service: service._id,
+      service,
       paid: Number(paid),
       discount: Number(discount),
       status,
@@ -96,7 +119,7 @@ export default function Appointments() {
             setName("");
             setMode("create");
             setId("");
-            setDate("");
+            setDate(today);
             setDiscount("");
             setError("");
             setPaid("");
@@ -128,54 +151,52 @@ export default function Appointments() {
               placeholder="Name"
               value={patientName}
               onChange={(e) => setName(e.target.value)}
+              required
             />
             <input
               type="text"
               placeholder="Phone"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
+              required
             />
-            {/*<select
-                name=""
-                id=""
-                value={service}
-                onChange={(e) => setService(e.target.value)}
-              >
-                <option value="" disabled>
-                  Select Service
-                </option>
-              </select>
-              <select>
-                <option value="" disabled>
-                  Select Service name="" id=""
-                </option>
-                {appointments.map((appoint) => {
-                  return (
-                    <option value={appoint.service}>{appoint.service}</option>
-                  );
-                })}
-              </select>
-              <input
-                type="date"
-                placeholder="Date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-              />
-              <input
-                type="time"
-                placeholder="time"
-                value={time}
-                onChange={(e) => setTime(e.target.value)}
-              />*/}
+            <select
+              name=""
+              id=""
+              value={service}
+              onChange={(e) => {
+                setService(e.target.value);
+              }}
+              required
+            >
+              <option value="" disabled>
+                Select Service
+              </option>
+              {all_services.map((service) => {
+                return <option value={service._id}>{service.name}</option>;
+              })}
+            </select>
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+            />
+            <input
+              type="time"
+              value={time}
+              onChange={(e) => setTime(e.target.value)}
+              required
+            />
             <select
               name=""
               id=""
               value={status}
               onChange={(e) => {
-                e.target.value == "Scheduled" ||
+                (e.target.value == "Scheduled" ||
                   e.target.value == "Completed" ||
                   e.target.value == "No-Show" ||
-                  (e.target.value == "Cancelled" && setStatus(e.target.value));
+                  e.target.value == "Cancelled") &&
+                  setStatus(e.target.value);
               }}
               required
             >
@@ -187,11 +208,11 @@ export default function Appointments() {
               <option value="No-Show">No-Show</option>
               <option value="Cancelled">Cancelled</option>
             </select>
-
             <input
               type="text"
               placeholder="Paid Amount"
               value={paid}
+              required
               onChange={(e) => setPaid(e.target.value)}
             />
             <input
@@ -199,6 +220,7 @@ export default function Appointments() {
               placeholder="Discount Amount"
               value={discount}
               onChange={(e) => setDiscount(e.target.value)}
+              required
             />
             <div>
               <button type="submit">
@@ -211,7 +233,7 @@ export default function Appointments() {
           </form>
         </div>
       )}
-      <div style={{ border: "1px solid #ccc" }}>
+      <div style={{ border: "1px solid #ccc", marginTop: "30px" }}>
         {appointments.length == 0 && <h3>No Appointments for Today</h3>}
         {appointments.length != 0 && (
           <div>
@@ -219,7 +241,52 @@ export default function Appointments() {
               <p>Name</p>
             </div>
             <div style={{ border: "1px solid #ccc" }}></div>
-            <div></div>
+            <div>
+              {appointments.map((appoint) => {
+                return (
+                  <div
+                    style={{ display: "flex", justifyContent: "space-between" }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "flex-start",
+                        gap: "50px",
+                      }}
+                    >
+                      <p>{appoint.patientName}</p> <p>{appoint.phone}</p>
+                      <p>{appoint.service.name}</p>
+                      <p>{appoint.date}</p>
+                      <p>{appoint.time}</p>
+                      <p>{appoint.status}</p>
+                      <p>{appoint.paid}</p>
+                      <p>{appoint.reminderSent}</p>
+                      <p>{appoint.discount}</p>
+                    </div>
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMode("edit");
+                          setName(appoint.patientName);
+                          //fix service
+                          setId(appoint.service._id);
+                          setDate(appoint.date);
+                          setDiscount(appoint.discount);
+                          setError("");
+                          setPaid(appoint.paid);
+                          setPhone(appoint.phone);
+                          setTime(appoint.time);
+                          setStatus(appoint.status);
+                        }}
+                      >
+                        Edit
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
       </div>
